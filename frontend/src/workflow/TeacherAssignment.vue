@@ -193,7 +193,6 @@ function resetPassword(student) {
           <select v-model="cls" aria-label="班级"><option value="">全部班级</option><option v-for="c in classes" :key="c">{{c}}</option></select>
           </div>
           <div class="ra-filter-actions">
-            <TablePageSize v-model="pageSize" label="学生名单每页条数" :disabled="busy" />
             <button v-if="status" type="button" class="ra-active-filter" :disabled="busy" :aria-label="'清除安排状态筛选：' + statusLabel" @click="status=''">{{statusLabel}}<span aria-hidden="true">×</span></button>
             <button v-if="hasFilters" type="button" class="ra-text-action" :disabled="busy" @click="resetFilters">重置</button>
             <button type="button" class="ra-refresh" :disabled="busy" aria-label="刷新名单" title="刷新名单" @click="refreshRoster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M19.2 12a7.2 7.2 0 1 0-1.8 4.8M20 12l-2.6-5"/></svg></button>
@@ -242,7 +241,7 @@ function resetPassword(student) {
             </tbody>
           </table>
         </div>
-        <TablePagination v-if="!manage" v-model:page="page" class="ra-pagination" :total="filtered.length" :page-size="pageSize" :disabled="busy" label="选择学生分页" />
+        <TablePagination v-if="!manage" v-model:page="page" class="ra-pagination" :total="filtered.length" :page-size="pageSize" :disabled="busy" label="选择学生分页"><template #page-size><TablePageSize v-model="pageSize" compact label="选择学生每页条数" :disabled="busy" /></template></TablePagination>
       </section>
       <form v-if="!manage" class="ra-plan" aria-labelledby="arrangement-title" @submit.prevent="dispatch">
         <h2 id="arrangement-title">安排实验</h2>
@@ -270,7 +269,7 @@ function resetPassword(student) {
       </form>
     </div>
     <Teleport to="body">
-    <TablePagination v-if="manage" v-model:page="page" class="ra-pagination ra-pagination--page-bottom" :total="filtered.length" :page-size="pageSize" :disabled="busy" label="学生名单分页" />
+    <TablePagination v-if="manage" v-model:page="page" class="ra-pagination ra-pagination--page-bottom" :total="filtered.length" :page-size="pageSize" :disabled="busy" label="学生名单分页"><template #page-size><TablePageSize v-model="pageSize" compact label="学生名单每页条数" :disabled="busy" /></template></TablePagination>
     </Teleport>
     <div :id="statusFilterId" ref="statusFilterPopover" popover class="ra-status-popover" aria-label="实验安排筛选">
       <p>实验安排</p>
@@ -282,7 +281,6 @@ function resetPassword(student) {
       <header class="ra-heading">
         <h2>已下发 <span>{{tasks.length}}</span></h2>
         <div class="ra-actions">
-          <TablePageSize v-model="taskPageSize" label="已下发任务每页条数" :disabled="busy" />
           <select id="task-state-filter" v-model="taskStateFilter" aria-label="筛选任务状态">
             <option value="">全部状态</option>
             <option v-for="(label,key) in taskStates" :key="key" :value="key">{{label}}</option>
@@ -319,7 +317,7 @@ function resetPassword(student) {
           </tbody>
         </table>
       </div>
-      <TablePagination v-model:page="taskPage" class="ra-pagination" :total="taskRows.length" :page-size="taskPageSize" :disabled="busy" label="已下发任务分页" />
+      <TablePagination v-model:page="taskPage" class="ra-pagination" :total="taskRows.length" :page-size="taskPageSize" :disabled="busy" label="已下发任务分页"><template #page-size><TablePageSize v-model="taskPageSize" compact label="已下发任务每页条数" :disabled="busy" /></template></TablePagination>
     </section>
     <dialog v-if="!manage" ref="notesDialog" class="ra-dialog ra-notes-dialog" aria-labelledby="assignment-notes-title">
       <header>

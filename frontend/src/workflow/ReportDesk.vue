@@ -94,9 +94,14 @@ function fragments(side) { const text = comparison.value?.[`${side}Text`] || '';
 function focusSegment(i) { originals.value = false; setTimeout(() => ['left','right'].forEach(side => document.getElementById(`match-${side}-${i}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })), 0) }
 </script>
 <template>
-  <section class="report-desk" aria-label="报告批阅与查重">
+  <section class="report-desk" :class="{ 'report-desk--grading': active && selected && !comparisonOpen }" aria-label="报告批阅与查重">
     <ToastNotice :message="error || notice" :type="error ? 'error' : 'success'" @close="clearToast" />
-    <div v-if="returnRow" class="desk-modal" role="dialog" aria-modal="true" aria-label="退回报告"><form @submit.prevent="perform(returnFromList, '报告已退回')"><h3>退回 {{ returnRow.name }} 的报告</h3><label>退回理由<textarea v-model="returnReason" required rows="4" autofocus /></label><div class="wf-actions"><button class="btn btn-primary" :disabled="busy || !returnReason.trim()">确认退回</button><button type="button" class="btn btn-ghost" :disabled="busy" @click="returnRow = null">取消</button></div></form></div><header v-if="active" class="desk-head"><div class="wf-actions"><button type="button" class="btn btn-ghost" @click="comparisonOpen ? comparisonOpen = false : active = null">返回{{ comparisonOpen ? '查重' : '列表' }}</button><RefreshButton label="刷新报告数据" :loading="busy || refreshing" @refresh="perform(load)" /></div></header>
+    <div v-if="returnRow" class="desk-modal" role="dialog" aria-modal="true" aria-label="退回报告"><form @submit.prevent="perform(returnFromList, '报告已退回')"><h3>退回 {{ returnRow.name }} 的报告</h3><label>退回理由<textarea v-model="returnReason" required rows="4" autofocus /></label><div class="wf-actions"><button class="btn btn-primary" :disabled="busy || !returnReason.trim()">确认退回</button><button type="button" class="btn btn-ghost" :disabled="busy" @click="returnRow = null">取消</button></div></form></div>
+    <header v-if="active || $slots.context" class="desk-head">
+      <button v-if="active" type="button" class="desk-back" :disabled="busy || refreshing" @click="comparisonOpen ? comparisonOpen = false : active = null"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4-6 6 6 6M2 10h15" /></svg>返回{{ comparisonOpen ? '查重' : '列表' }}</button>
+      <div v-if="$slots.context" class="desk-context"><slot name="context" /></div>
+      <RefreshButton v-if="active" class="desk-refresh" label="刷新报告数据" :loading="busy || refreshing" @refresh="perform(load)" />
+    </header>
     <template v-if="!active">
       <TableToolbar label="筛选报告记录" refresh-label="刷新报告列表" :loading="busy || refreshing" :filtered="hasFilters" @refresh="perform(load)" @reset="resetFilters">
         <label class="table-toolbar__search">搜索<input v-model="query" type="search" placeholder="姓名或学号" aria-label="搜索学生"></label>
@@ -174,5 +179,20 @@ function focusSegment(i) { originals.value = false; setTimeout(() => ['left','ri
 </style>
 
 <style scoped>
-.desk-head { justify-content: flex-end; }
+.desk-head { justify-content: space-between; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #e1e9ed; gap: 12px 20px; }
+.desk-context { flex: 1; min-width: 0; }
+.desk-context :deep(.wf-run-picker) { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0; }
+.desk-context :deep(.wf-run-picker > span) { flex-shrink: 0; font-size: 13px; color: #647980; }
+.desk-context :deep(select) { width: min(420px, 100%); min-width: 0; height: 36px; padding: 6px 10px; font-size: 13px; }
+.desk-head { flex-shrink: 0; }
+.desk-refresh { margin-left: auto; }
+@media (min-width: 1201px) {
+  .report-desk--grading { display: flex; flex-direction: column; flex: 1; min-height: 480px; box-sizing: border-box; }
+  .report-desk--grading .desk-grading { flex: 1; height: auto; min-height: 0; }
+}
+.desk-back { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 10px; border: 1px solid #d6e2e8; border-radius: 6px; background: #fff; color: #356b78; font: inherit; font-size: 13px; cursor: pointer; }
+.desk-back svg { width: 16px; height: 16px; }
+.desk-back:hover:not(:disabled) { background: #eef5f7; border-color: #7ca6b2; }
+.desk-back:focus-visible { outline: 2px solid #2c6977; outline-offset: 2px; }
+@media (max-width: 600px) { .desk-context { flex-basis: 100%; order: 2; } .desk-context :deep(select) { flex: 1; width: 100%; } }
 </style>

@@ -712,17 +712,20 @@ class WorkflowTest {
         var b=body("action","return");b.put("comment","补充分析");teaching.review(runId,str(reports.get(0).get("id")),teacher,b);submit(student,"next-request");
         reports=list(runs.detail(runId,student).get("reports"));assertEquals(2,reports.size());assertEquals(1,reports.get(0).get("version"));assertEquals(2,reports.get(1).get("version"));
     }
-    @Test void retakeRosterIncludesClassmatesOutsideTaskAndRejectsOtherClasses() {
+    @Test void retakeRosterIncludesAllStudentsAndValidatesRegisteredMembers() {
         db.update("INSERT INTO students(sid,name,task_id,group_id,cls) VALUES('s4','同班学生','other-task','g2','土木一班'),('s5','其他班学生','task','g2','土木二班')");
         var roster=review.retakeStudents(runId,teacher);
         assertTrue(roster.stream().anyMatch(s->"s4".equals(s.get("sid"))));
-        assertFalse(roster.stream().anyMatch(s->"s5".equals(s.get("sid"))));
+        assertTrue(roster.stream().anyMatch(s->"s5".equals(s.get("sid"))));
+        db.update("UPDATE students SET major='材料工程' WHERE sid='s5'");
+        assertEquals("材料工程",review.retakeStudents(runId,teacher).stream().filter(s->"s5".equals(s.get("sid"))).findFirst().orElseThrow().get("major"));
         assertEquals(403,assertThrows(ApiException.class,()->review.retakeStudents(runId,student)).getStatus());
-        var b=body("name","同班临时组");b.put("reason","补做");b.put("members",List.of("s5"));
+        var b=body("name","重做临时组");b.put("reason","补做");b.put("members",List.of("missing"));
         assertEquals(400,assertThrows(ApiException.class,()->review.createRetake(runId,teacher,b)).getStatus());
-        b.put("members",List.of("s1","s4"));
+        b.put("members",List.of("s1","s4","s5"));
         var child=(Map<String,Object>)review.createRetake(runId,teacher,b);
-        assertEquals(2,list(child.get("members")).size());
+        assertEquals(3,list(child.get("members")).size());
+        assertEquals("材料工程",list(child.get("members")).stream().filter(s->"s5".equals(s.get("sid"))).findFirst().orElseThrow().get("major"));
         assertEquals("other-task",db.queryForObject("SELECT task_id FROM students WHERE sid='s4'",String.class));
     }
     @Test void retakesPreserveHistoryAndDoNotRegroupStudents() throws Exception {

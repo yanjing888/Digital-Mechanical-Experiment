@@ -547,10 +547,9 @@ onUnmounted(() => { disposed = true; clearInterval(timer); stopCamera(); Object.
         <p v-if="labStatus?.sid || sid" class="wf-hint">当前登录学号：{{ labStatus?.sid || sid }}</p>
         <button type="button" class="btn btn-primary" :disabled="busy" @click="refreshLab">重新加载</button>
       </div>
-      <main v-if="teacher || run" class="wf-main" :class="{ 'wf-main--teacher': teacher, 'wf-main--student': !teacher }">
+      <main v-if="teacher || run" class="wf-main" :class="{ 'wf-main--teacher': teacher, 'wf-main--student': !teacher, 'wf-main--report': teacher && tab === 'report' && !showSettings }">
     <div v-if="teacher && showSettings" class="wf-settings-page">
       <section class="wf-panel" aria-label="扣分项配置">
-        <header class="wf-config-drawer__head" style="justify-content:flex-end"><button type="button" class="btn btn-ghost wf-config-close" aria-label="关闭扣分项配置" @click="showSettings = false">×</button></header>
         <fieldset :disabled="busy"><div class="wf-deduction-config"><div class="wf-deduction-config__labels"><span>扣分项</span><span>扣分值</span><span>操作</span></div><div v-for="(item,i) in settings.catalog" :key="item.id" class="wf-deduction-config__row"><input v-model="item.label" :aria-label="`第 ${i + 1} 个扣分项名称`" placeholder="例如：实验运行时尝试打开保护罩"><label><input v-model.number="item.points" :aria-label="`第 ${i + 1} 个扣分项分值`" type="number" min="0" max="100"><span>分</span></label><button type="button" class="btn btn-ghost" :aria-label="`移除${item.label || '该扣分项'}`" @click="settings.catalog.splice(i,1)">移除</button></div></div><button type="button" class="btn btn-ghost" @click="settings.catalog.push({ id: newId(), label: '', points: 0 })">+ 增加扣分项</button><label class="wf-config-confirm"><input v-model="settings.catalogConfirmed" type="checkbox"> 我已确认扣分项目和分值，可用于课堂记录</label><div class="wf-config-actions"><button class="btn btn-primary" @click="action(saveSettings, '扣分项已保存')">保存扣分项</button><button type="button" class="btn btn-ghost" @click="showSettings = false">取消</button></div></fieldset>
       </section>
     </div>
@@ -558,14 +557,14 @@ onUnmounted(() => { disposed = true; clearInterval(timer); stopCamera(); Object.
         <ExperimentRecords v-if="teacher && tab === 'record' && !showSettings" :runs="runs" :students="students" :loading="busy" @refresh="action(listRuns)" />
         <p v-if="teacher && !run && !showSettings && tab !== 'grades' && tab !== 'record'" class="wf-empty wf-empty--page">暂无实验记录，请先下发实验任务。</p>
         <template v-if="run && (!teacher || !showSettings)">
-        <header v-if="teacher && tab !== 'grades' && tab !== 'record'" class="wf-teacher-bar" :class="{ 'wf-teacher-bar--report': tab === 'report' }">
+        <header v-if="teacher && tab !== 'grades' && tab !== 'record' && tab !== 'report'" class="wf-teacher-bar" :class="{ 'wf-teacher-bar--report': tab === 'report' }">
           <div v-if="tab !== 'report'" class="wf-teacher-bar__main">
             <h2>{{tab === 'deduct' ? run.expName : `${run.expName} · ${run.groupName} · 第 ${run.attempt} 次`}}</h2>
             <p v-if="tab === 'deduct'" class="wf-teacher-members">{{run.timeText || stamp(run.createdAt)}}<template v-if="run.place"> · {{run.place}}</template></p>
             <p v-if="tab !== 'report' && tab !== 'deduct'" class="wf-teacher-members">{{ run.members.map(m => `${m.name}${m.cls ? '（' + m.cls + '）' : ''}`).join('、') }}</p>
             <p v-if="tab !== 'report' && tab !== 'deduct'" class="wf-teacher-members">操作分 {{ run.operationScore ?? run.calculatedScore }} 分 · {{operationScoreState(run)}} · {{ run.archived ? '记录已提交' : '记录未提交' }}<span v-if="run.trialItems"> · 子实验 {{ completedTrialCount }} / {{ run.trialItems.length }} 项完成</span></p>
           </div>
-          <label v-if="tab === 'report'" class="wf-run-picker wf-teacher-bar__pick"><span>选择课次</span><select :value="run.taskId" :disabled="busy" aria-label="选择课次" @change="action(() => select(teacherTasks.find(t => t.taskId === $event.target.value).id))"><option v-for="t in teacherTasks" :key="t.taskId" :value="t.taskId">{{ t.timeText || stamp(t.createdAt) }} · {{ t.expName }}</option></select></label><label v-else-if="runs.length > 1" class="wf-run-picker wf-teacher-bar__pick"><span>选择实验小组（{{ runs.length }} 条记录）</span><select class="wf-run-select" :value="run.id" :disabled="busy" aria-label="选择实验小组" @change="onPickRun"><optgroup v-for="group in teacherRunGroups" :key="group.name" :label="group.name"><option v-for="item in group.items" :key="item.id" :value="item.id">{{ item.groupName }} · {{ item.members.map(m => m.name).join('、') }} · 第 {{ item.attempt }} 次</option></optgroup></select></label>
+          <label v-if="runs.length > 1" class="wf-run-picker wf-teacher-bar__pick"><span>选择实验小组（{{ runs.length }} 条记录）</span><select class="wf-run-select" :value="run.id" :disabled="busy" aria-label="选择实验小组" @change="onPickRun"><optgroup v-for="group in teacherRunGroups" :key="group.name" :label="group.name"><option v-for="item in group.items" :key="item.id" :value="item.id">{{ item.groupName }} · {{ item.members.map(m => m.name).join('、') }} · 第 {{ item.attempt }} 次</option></optgroup></select></label>
 
         </header>
         <div v-else-if="!teacher" class="wf-student-head" :class="{ 'wf-student-head--record': tab === 'operation' }">
@@ -695,7 +694,7 @@ onUnmounted(() => { disposed = true; clearInterval(timer); stopCamera(); Object.
           <div v-if="missingTrials.length" class="wf-actions"><button v-for="t in missingTrials" :key="t.id" class="btn btn-ghost" @click="action(() => pickTrial(t.id))">补齐{{ t.name }}{{ !t.dataReady ? '数据' : '照片' }}</button></div>
           <div v-if="run.classOpen || run.archived" class="wf-step-nav"><button v-if="run.classOpen && !run.archived" type="button" class="btn btn-ghost" @click="goLabStep('data')">返回实验采集</button><button v-if="run.archived" type="button" class="btn btn-primary" @click="goStudentNav('s-report')">前往实验报告</button></div>
         </section>
-        <ReportDesk v-if="teacher && tab === 'report'" :task-id="run.taskId" />
+        <ReportDesk v-if="teacher && tab === 'report'" :task-id="run.taskId"><template #context><label class="wf-run-picker"><span>选择课次</span><select :value="run.taskId" :disabled="busy" aria-label="选择课次" @change="action(() => select(teacherTasks.find(t => t.taskId === $event.target.value).id))"><option v-for="t in teacherTasks" :key="t.taskId" :value="t.taskId">{{ t.timeText || stamp(t.createdAt) }} · {{ t.expName }}</option></select></label></template></ReportDesk>
         <ScoreConfirmation v-if="isReportPage && run.archived && !run.myScoreConfirmed" :run="run" :busy="busy" @confirm="values => action(() => confirmScore(values), '成绩已确认')" @retake="reason => action(() => requestRetake(reason), '重做申请已提交')" />
         <StudentReport v-if="isReportPage" :run="run" :draft="myDraft" :reports="myReports.filter(r => r.sid === sid)" :locked="reportLocked" :busy="busy" :template="settings.template"
           @upload="file => action(() => uploadReport(file))"
@@ -901,6 +900,9 @@ onUnmounted(() => { disposed = true; clearInterval(timer); stopCamera(); Object.
 .wf-panel--deduct .wf-deduction-heading--actions + .wf-checks { margin-top: 12px; }
 .wf-data-head > .btn { margin-left: auto; }
 .wf-teacher-bar--report { grid-template-columns: minmax(0, 420px); }
+@media (min-width: 1201px) {
+  .workflow-layout--teacher > .wf-main--report { display: flex; flex-direction: column; }
+}
 .wf-teacher-bar--report .wf-teacher-bar__pick { grid-column: 1; grid-row: auto; }
 </style>
 

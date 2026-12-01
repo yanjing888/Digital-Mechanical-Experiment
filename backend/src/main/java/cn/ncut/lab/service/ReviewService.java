@@ -44,10 +44,7 @@ public class ReviewService {
     }
     public List<Map<String,Object>> retakeStudents(String id,Actor a) {
         teacher(a);runs.load(id,a,false);
-        List<String> memberIds=runs.jdbc().queryForList("SELECT sid FROM run_members WHERE run_id=?",String.class,id);
-        if(memberIds.isEmpty())return List.of();
-        String placeholders=String.join(",",Collections.nCopies(memberIds.size(),"?"));
-        return runs.jdbc().queryForList("SELECT s.sid,s.name,s.cls FROM students s WHERE TRIM(COALESCE(s.cls,''))<>'' AND s.cls IN (SELECT source.cls FROM students source WHERE source.sid IN ("+placeholders+")) ORDER BY s.cls,s.sid",memberIds.toArray());
+        return runs.jdbc().queryForList("SELECT sid,name,major,cls FROM students ORDER BY major,cls,sid");
     }
     @Transactional
     public Object createRetake(String id,Actor a,Map<String,Object> b) {
@@ -57,13 +54,10 @@ public class ReviewService {
         List<?> members=b.get("members") instanceof List<?> l?l:List.of();if(members.isEmpty())throw new ApiException(400,"请选择临时组成员");
         List<Map<String,Object>> snapshot=new ArrayList<>();
         List<Map<String,Object>> classStudents=retakeStudents(id,a);
-        Set<String> selectedClasses=new HashSet<>();
         for(Object sid:new LinkedHashSet<>(members)) {
-            Map<String,Object> member=classStudents.stream().filter(s->Objects.equals(s.get("sid"),sid)).findFirst().orElseThrow(()->new ApiException(400,"成员不属于当前课堂班级，请先检查学生名单中的班级信息"));
-            selectedClasses.add(str(member.get("cls")));
+            Map<String,Object> member=classStudents.stream().filter(s->Objects.equals(s.get("sid"),sid)).findFirst().orElseThrow(()->new ApiException(400,"学生已不在系统名单中，请刷新后重新选择"));
             snapshot.add(member);
         }
-        if(selectedClasses.size()>1)throw new ApiException(400,"请在同一班级内选择重做学生");
         String childId=id();
         int attempt=runs.jdbc().queryForObject("SELECT COUNT(*) FROM experiment_runs WHERE task_id=? AND group_id=?",Integer.class,parent.get("taskId"),parent.get("groupId"))+1;
         Map<String,Object> child=new LinkedHashMap<>();
